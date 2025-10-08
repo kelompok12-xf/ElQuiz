@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Elquiz Pro - Platform Kuis Generasi Baru</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f7f8fc;
+        }
+        .font-pacifico {
+            font-family: 'Pacifico', cursive;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .themed-content {
+            position: relative;
+            z-index: 10;
+        }
+        .timer-container {
+            position: relative;
+            width: 100px;
+            height: 100px;
+        }
+        .timer-svg {
+            transform: rotate(-90deg);
+            width: 100px;
+            height: 100px;
+        }
+        .timer-circle {
+            transition: stroke-dashoffset 1s linear;
+            stroke: #4f46e5; /* indigo-600 */
+            stroke-width: 8;
+            fill: transparent;
+        }
+        .timer-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        .subject-card-new {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            border-radius: 0.75rem; /* rounded-xl */
+        }
+        .subject-card-new:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.25);
+        }
+        .subject-card-new .bg-image {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-size: cover;
+            background-position: center;
+            transition: transform 0.5s ease;
+        }
+        .subject-card-new:hover .bg-image {
+            transform: scale(1.1);
+        }
+        .subject-card-new .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.1) 50%, rgba(0,0,0,0) 100%);
+            border-radius: 0.75rem;
+        }
+        /* Proctoring Warning */
+        #proctoring-warning {
+             transition: opacity 0.3s, transform 0.3s;
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- === HALAMAN UTAMA: PENJELASAN & LOGIN === -->
+    <div id="main-page" class="page active">
+        <div class="min-h-screen flex flex-col items-center justify-center bg-gray-100 p-4" style="background: url('https://www.toptal.com/designers/subtlepatterns/uploads/watercolor.png');">
+            <div class="w-full max-w-4xl bg-white shadow-2xl rounded-2xl overflow-hidden flex flex-col md:flex-row">
+                <!-- Kolom Kiri: Informasi Aplikasi -->
+                <div class="w-full md:w-1/2 p-8 md:p-12 bg-gradient-to-br from-purple-600 to-indigo-600 text-white flex flex-col justify-center">
+                    <h1 class="font-pacifico text-5xl mb-4">Elquiz Pro</h1>
+                    <p class="mb-6 text-indigo-200">Platform kuis generasi baru yang dirancang untuk membantu siswa belajar dan berkompetisi secara jujur, adil, dan menyenangkan.</p>
+                    <div class="space-y-4">
+                        <div class="flex items-start">
+                            <i class="fas fa-user-shield mt-1 mr-3 text-indigo-300"></i>
+                            <span><strong class="font-semibold">Pengawasan Ujian:</strong> Sistem mendeteksi jika siswa meninggalkan halaman ujian.</span>
+                        </div>
+                        <div class="flex items-start">
+                            <i class="fas fa-chalkboard-teacher mt-1 mr-3 text-indigo-300"></i>
+                            <span><strong class="font-semibold">Ruang Kelas Virtual:</strong> Siswa tergabung dalam kelas yang dikelola oleh admin.</span>
+                        </div>
+                        <div class="flex items-start">
+                            <i class="fas fa-edit mt-1 mr-3 text-indigo-300"></i>
+                            <span><strong class="font-semibold">Soal Variatif:</strong> Mendukung soal pilihan ganda dan isian singkat.</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- Kolom Kanan: Form Login -->
+                <div class="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-2">Login</h2>
+                    <p class="text-gray-600 mb-6">Masuk sebagai Siswa atau Admin.</p>
+                    <div id="login-error" class="hidden text-red-500 bg-red-100 p-3 rounded-lg mb-4 text-sm"></div>
+                    <form id="login-form">
+                        <div class="mb-4">
+                            <label for="email" class="block text-gray-700 font-medium mb-2">Email</label>
+                            <input type="email" id="email" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="contoh@email.com" required>
+                        </div>
+                        <div class="mb-6">
+                            <label for="password" class="block text-gray-700 font-medium mb-2">Password</label>
+                            <input type="password" id="password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="********" required>
+                        </div>
+                        <button type="submit" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 rounded-lg font-semibold hover:opacity-90 transition duration-300">Masuk</button>
+                    </form>
+                    <div class="mt-4 text-xs text-gray-500">
+                        <p><strong>Akun Admin:</strong> admin@elquiz.com / admin123</p>
+                        <p><strong>Akun Siswa:</strong> siswa1@elquiz.com / siswa123 (Kelas X-A)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- === DASHBOARD ADMIN === -->
+    <div id="admin-dashboard" class="page">
+        <nav class="bg-white shadow-md p-4 flex justify-between items-center">
+            <h1 class="text-2xl font-bold text-purple-600 font-pacifico">Dashboard Admin</h1>
+            <div>
+                <span id="admin-name" class="mr-4"></span>
+                <button id="admin-logout-btn" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition">Logout</button>
+            </div>
+        </nav>
+        <div class="p-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Kolom Kiri: Kuis & Kelas -->
+            <div class="lg:col-span-2 space-y-8">
+                 <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold mb-4 text-gray-700">Manajemen Kuis</h2>
+                    <button id="add-quiz-btn" class="w-full bg-indigo-500 text-white py-2 rounded-lg hover:bg-indigo-600 mb-4 transition">Buat Kuis Baru</button>
+                    <div id="admin-quiz-list" class="space-y-3 max-h-96 overflow-y-auto"></div>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold mb-4 text-gray-700">Manajemen Ruang Kelas</h2>
+                    <div id="admin-class-list" class="space-y-3 max-h-60 overflow-y-auto"></div>
+                </div>
+            </div>
+            <!-- Kolom Kanan: Siswa & Laporan -->
+            <div class="lg:col-span-1 space-y-8">
+                <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold mb-4 text-gray-700">Manajemen Siswa</h2>
+                    <button id="add-student-btn" class="w-full bg-teal-500 text-white py-2 rounded-lg hover:bg-teal-600 mb-4 transition">Tambah Siswa Baru</button>
+                    <div id="admin-student-list" class="space-y-3 max-h-60 overflow-y-auto"></div>
+                </div>
+                 <div class="bg-white p-6 rounded-xl shadow-lg">
+                    <h2 class="text-xl font-bold mb-4 text-gray-700">Laporan Skor Siswa</h2>
+                    <div id="admin-score-report" class="space-y-3 max-h-60 overflow-y-auto">
+                        <p class="text-gray-500">Belum ada skor yang masuk.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- === DASHBOARD SISWA (RUANG KELAS) === -->
+    <div id="student-classroom" class="page">
+         <nav class="bg-white shadow-md p-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-purple-600">Ruang Kelas <span id="student-class-name"></span></h1>
+                <p class="text-gray-600">Selamat Datang, <span id="student-name"></span>!</p>
+            </div>
+            <div>
+                <button id="leaderboard-btn" class="bg-amber-500 text-white px-4 py-2 rounded-lg hover:bg-amber-600 transition mr-2"><i class="fas fa-trophy mr-2"></i>Leaderboard</button>
+                <button id="student-logout-btn" class="bg-red-500 text-white px-4 py-2 rounded-lg hover:bg-red-600 transition">Logout</button>
+            </div>
+        </nav>
+        <div class="p-8">
+            <h2 class="text-3xl font-bold text-center mb-8">Pilih Mata Pelajaran Ujian</h2>
+            <div id="subject-selection" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Kartu mata pelajaran akan dimasukkan di sini oleh JS -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- === HALAMAN DAFTAR KUIS (SISWA) === -->
+    <div id="quiz-list-page" class="page">
+        <div class="p-8">
+            <button id="back-to-classroom-btn" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition mb-6"><i class="fas fa-arrow-left mr-2"></i>Kembali ke Kelas</button>
+            <h2 id="quiz-list-title" class="text-3xl font-bold text-center mb-8"></h2>
+            <div id="quiz-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Kartu kuis akan dimasukkan di sini oleh JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- === HALAMAN KUIS AKTIF === -->
+    <div id="quiz-page" class="page">
+        <!-- Proctoring Warning -->
+        <div id="proctoring-warning" class="hidden opacity-0 -translate-y-20 fixed top-5 right-5 bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-lg shadow-lg z-50">
+            <p class="font-bold">Peringatan!</p>
+            <p>Anda terdeteksi meninggalkan halaman ujian. Pelanggaran berulang dapat membatalkan hasil kuis Anda.</p>
+        </div>
+
+        <div class="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+            <div class="w-full max-w-4xl bg-white rounded-2xl shadow-2xl p-8">
+                <!-- Header Kuis -->
+                <div class="flex justify-between items-center mb-6 border-b pb-4">
+                    <div>
+                        <h2 id="quiz-active-title" class="text-2xl font-bold text-indigo-600"></h2>
+                        <p id="quiz-active-subject" class="text-gray-500"></p>
+                    </div>
+                    <div id="timer-display-container" class="timer-container">
+                        <svg class="timer-svg">
+                            <circle class="text-gray-300" stroke-width="8" stroke="currentColor" fill="transparent" r="46" cx="50" cy="50"/>
+                            <circle id="timer-progress-circle" class="timer-circle" stroke-dasharray="289" stroke-dashoffset="289" r="46" cx="50" cy="50"/>
+                        </svg>
+                        <span id="timer-text" class="timer-text">30</span>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="w-full bg-gray-200 rounded-full h-2.5 mb-6">
+                    <div id="quiz-progress-bar" class="bg-gradient-to-r from-purple-500 to-indigo-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                </div>
+                
+                <!-- Konten Soal -->
+                <div id="question-container">
+                    <p id="question-number" class="text-sm text-gray-500 mb-2"></p>
+                    <p id="question-text" class="text-xl font-medium mb-6"></p>
+                    <div id="options-container" class="space-y-4">
+                        <!-- Pilihan ganda atau isian singkat akan di sini -->
+                    </div>
+                </div>
+                
+                <!-- Navigasi -->
+                <div class="mt-8 flex justify-end">
+                     <button id="prev-question-btn" class="bg-gray-300 text-gray-700 px-6 py-2 rounded-lg hover:bg-gray-400 transition mr-auto"><i class="fas fa-chevron-left mr-2"></i>Sebelumnya</button>
+                    <button id="next-question-btn" class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition">Selanjutnya<i class="fas fa-chevron-right ml-2"></i></button>
+                    <button id="finish-quiz-btn" class="hidden bg-green-500 text-white px-6 py-2 rounded-lg hover:bg-green-600 transition">Selesaikan Kuis<i class="fas fa-check ml-2"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- === HALAMAN MULTIPLAYER (Disederhanakan) === -->
+    <div id="multiplayer-page" class="page">
+        <!-- Konten multiplayer dapat ditambahkan di sini jika diperlukan -->
+    </div>
+
+
+    <!-- === HALAMAN HASIL KUIS === -->
+    <div id="results-page" class="page">
+        <div class="min-h-screen bg-gray-100 flex items-center justify-center p-4">
+            <div class="text-center bg-white p-8 rounded-2xl shadow-2xl w-full max-w-2xl fade-in">
+                <i class="fas fa-award text-7xl text-amber-400 mb-4"></i>
+                <h2 class="text-4xl font-bold mb-2">Kuis Selesai!</h2>
+                <p class="text-gray-600 mb-6">Berikut adalah hasil pencapaianmu.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                    <div class="bg-green-100 text-green-800 p-4 rounded-lg">
+                        <p class="text-sm">Benar</p>
+                        <p id="correct-answers" class="text-2xl font-bold">0</p>
+                    </div>
+                    <div class="bg-red-100 text-red-800 p-4 rounded-lg">
+                        <p class="text-sm">Salah</p>
+                        <p id="wrong-answers" class="text-2xl font-bold">0</p>
+                    </div>
+                    <div class="bg-indigo-100 text-indigo-800 p-4 rounded-lg">
+                        <p class="text-sm">Skor Akhir</p>
+                        <p id="final-score" class="text-2xl font-bold">0</p>
+                    </div>
+                </div>
+
+                <div id="achievement-unlocked" class="hidden bg-gradient-to-r from-amber-400 to-yellow-500 text-white p-4 rounded-lg mb-6 flex items-center justify-center">
+                    <i class="fas fa-star mr-3"></i>
+                    <span class="font-semibold">Pencapaian Terbuka: <span id="achievement-name"></span></span>
+                </div>
+
+                <div class="flex justify-center space-x-4">
+                    <button id="review-answers-btn" class="bg-gray-200 text-gray-800 px-6 py-3 rounded-lg font-semibold hover:bg-gray-300 transition">Tinjau Jawaban</button>
+                    <button id="back-to-classroom-from-results-btn" class="bg-indigo-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-indigo-700 transition">Kembali ke Kelas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- === MODAL POPUP === -->
+    <div id="modal-container" class="hidden fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+         <!-- Modal Tambah Siswa (Admin) -->
+        <div id="student-modal" class="hidden bg-white rounded-xl shadow-2xl w-full max-w-lg p-8">
+            <h2 id="student-modal-title" class="text-2xl font-bold mb-6">Tambah Siswa Baru</h2>
+            <form id="student-form">
+                <input type="hidden" id="student-id-input">
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">Nama Lengkap</label>
+                    <input type="text" id="student-name-input" class="w-full p-2 border rounded-lg" required>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">Email</label>
+                    <input type="email" id="student-email-input" class="w-full p-2 border rounded-lg" required>
+                </div>
+                 <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">Password</label>
+                    <input type="text" id="student-password-input" class="w-full p-2 border rounded-lg" placeholder="Akan dibuat otomatis jika kosong">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-gray-700 mb-2">Pilih Kelas</label>
+                    <select id="student-class-select" class="w-full p-2 border rounded-lg" required></select>
+                </div>
+                <div class="mt-6 flex justify-end space-x-4">
+                    <button type="button" id="cancel-student-modal" class="bg-gray-200 px-6 py-2 rounded-lg">Batal</button>
+                    <button type="submit" id="save-student-btn" class="bg-teal-500 text-white px-6 py-2 rounded-lg">Simpan</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Modal Manajemen Kuis (Admin) -->
+        <div id="quiz-modal" class="hidden bg-white rounded-xl shadow-2xl w-full max-w-2xl p-8">
+            <h2 id="quiz-modal-title" class="text-2xl font-bold mb-6">Buat Kuis Baru</h2>
+            <form id="quiz-form">
+                <input type="hidden" id="quiz-id-input">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-gray-700 mb-2">Judul Kuis</label>
+                        <input type="text" id="quiz-title-input" class="w-full p-2 border rounded-lg" required>
+                    </div>
+                    <div>
+                        <label class="block text-gray-700 mb-2">Mata Pelajaran</label>
+                        <select id="quiz-subject-input" class="w-full p-2 border rounded-lg" required></select>
+                    </div>
+                </div>
+                <div id="questions-editor" class="mb-4 p-4 bg-gray-50 rounded-lg max-h-60 overflow-y-auto">
+                     <p class="text-center text-gray-500">Manajemen soal akan ditambahkan di sini.</p>
+                </div>
+                <div class="mt-6 flex justify-end space-x-4">
+                    <button type="button" id="cancel-quiz-modal" class="bg-gray-200 px-6 py-2 rounded-lg">Batal</button>
+                    <button type="submit" id="save-quiz-btn" class="bg-indigo-500 text-white px-6 py-2 rounded-lg">Simpan Kuis</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Modal Konfirmasi Hapus -->
+        <div id="delete-modal" class="hidden bg-white rounded-xl shadow-2xl w-full max-w-md p-8 text-center">
+            <h2 class="text-xl font-bold mb-4">Anda Yakin?</h2>
+            <p id="delete-confirm-text" class="text-gray-600 mb-6">Aksi ini tidak dapat dibatalkan.</p>
+            <div class="flex justify-center space-x-4">
+                <button type="button" id="cancel-delete-btn" class="bg-gray-200 px-6 py-2 rounded-lg">Batal</button>
+                <button type="button" id="confirm-delete-btn" class="bg-red-500 text-white px-6 py-2 rounded-lg">Hapus</button>
+            </div>
+        </div>
+
+        <!-- Modal Leaderboard -->
+        <div id="leaderboard-modal" class="hidden bg-white rounded-xl shadow-2xl w-full max-w-lg p-8">
+            <h2 class="text-2xl font-bold mb-6 text-center text-amber-500"><i class="fas fa-trophy mr-2"></i>Papan Peringkat</h2>
+            <div id="leaderboard-content" class="space-y-3"></div>
+            <div class="mt-6 text-center">
+                <button id="close-leaderboard-btn" class="bg-gray-200 px-6 py-2 rounded-lg">Tutup</button>
+            </div>
+        </div>
+
+        <!-- Modal Review Jawaban -->
+        <div id="review-modal" class="hidden bg-white rounded-xl shadow-2xl w-full max-w-3xl p-8">
+            <h2 class="text-2xl font-bold mb-6">Tinjau Jawaban</h2>
+            <div id="review-content" class="space-y-4 max-h-96 overflow-y-auto"></div>
+            <div class="mt-6 text-right">
+                <button id="close-review-btn" class="bg-indigo-500 text-white px-6 py-2 rounded-lg">Tutup</button>
+            </div>
+        </div>
+
+    </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+    // === DATABASE LOKAL (Simulasi) ===
+    const db = {
+        users: {
+            'admin@elquiz.com': { password: 'admin123', role: 'admin', name: 'Admin Utama' },
+            'siswa1@elquiz.com': { password: 'siswa123', role: 'student', name: 'Budi Santoso', classId: 'c1' },
+            'siswa2@elquiz.com': { password: 'siswa234', role: 'student', name: 'Citra Lestari', classId: 'c2' },
+            'siswa3@elquiz.com': { password: 'siswa345', role: 'student', name: 'Doni Firmansyah', classId: 'c7' },
+        },
+        classes: {}, // Akan diisi secara dinamis
+        scores: [], // { studentName, quizTitle, score, date }
+        subjects: [
+            { id: 'informatika', name: 'Informatika', icon: 'fa-laptop-code', theme: 'bg-[url("https://images.unsplash.com/photo-1550751827-4bd374c3f58b?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'matematika', name: 'Matematika', icon: 'fa-calculator', theme: 'bg-[url("https://images.unsplash.com/photo-1509228468518-180dd4864904?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'ipa', name: 'IPA', icon: 'fa-flask', theme: 'bg-[url("https://images.unsplash.com/photo-1532187863486-abf9dbad1b69?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'ips', name: 'IPS', icon: 'fa-landmark', theme: 'bg-[url("https://images.unsplash.com/photo-1590176024322-905398FE2a23?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1074&q=80")]' },
+            { id: 'bahasa_indonesia', name: 'B. Indonesia', icon: 'fa-book', theme: 'bg-[url("https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1074&q=80")]' },
+            { id: 'bahasa_inggris', name: 'B. Inggris', icon: 'fa-globe', theme: 'bg-[url("https://images.unsplash.com/photo-1485633729140-52a192639537?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'pai', name: 'PAI', icon: 'fa-mosque', theme: 'bg-[url("https://images.unsplash.com/photo-1585038089468-f2e3ab47a8a1?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'ppkn', name: 'PPKN', icon: 'fa-gavel', theme: 'bg-[url("https://images.unsplash.com/photo-1529101091764-c3526daf3842?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1170&q=80")]' },
+            { id: 'pjok', name: 'PJOK', icon: 'fa-futbol', theme: 'bg-[url("https://images.unsplash.com/photo-1579952363873-27f3bade9f55?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=735&q=80")]' },
+        ],
+        quizzes: [
+            // Kumpulan Kuis Baru (Masing-masing 25 soal)
+            // 1. Informatika
+            {
+                id: 'q_informatika_1', title: 'Dasar Informatika & Algoritma', subject: 'informatika', difficulty: 'mudah',
+                questions: [
+                    { type: 'mcq', q: "Perangkat keras yang berfungsi sebagai otak komputer disebut...", o: ["Monitor", "Keyboard", "CPU", "Mouse"], a: "CPU" },
+                    { type: 'mcq', q: "Microsoft Word adalah contoh dari perangkat lunak...", o: ["Sistem Operasi", "Aplikasi", "Utility", "Bahasa Pemrograman"], a: "Aplikasi" },
+                    { type: 'mcq', q: "Bagian dari CPU yang bertugas melakukan operasi aritmatika dan logika adalah...", o: ["CU", "Register", "ALU", "Cache"], a: "ALU" },
+                    { type: 'mcq', q: "Representasi bilangan biner dari angka 10 desimal adalah...", o: ["1010", "1100", "0011", "1001"], a: "1010" },
+                    { type: 'mcq', q: "Topologi jaringan di mana semua komputer terhubung ke sebuah hub atau switch pusat disebut...", o: ["Bus", "Ring", "Star", "Mesh"], a: "Star" },
+                    { type: 'mcq', q: "Langkah-langkah logis untuk menyelesaikan masalah disebut...", o: ["Program", "Algoritma", "Flowchart", "Pseudocode"], a: "Algoritma" },
+                    { type: 'mcq', q: "Berikut ini yang bukan merupakan contoh sistem operasi adalah...", o: ["Windows", "Linux", "Microsoft Office", "Android"], a: "Microsoft Office" },
+                    { type: 'mcq', q: "Satuan terkecil dalam data digital adalah...", o: ["Byte", "Bit", "Kilobyte", "Pixel"], a: "Bit" },
+                    { type: 'mcq', q: "Ekstensi file untuk dokumen Microsoft Excel adalah...", o: [".docx", ".pptx", ".xlsx", ".txt"], a: ".xlsx" },
+                    { type: 'mcq', q: "URL adalah singkatan dari...", o: ["Universal Resource Locator", "Uniform Resource Locator", "Universal Resource Link", "Uniform Resource Link"], a: "Uniform Resource Locator" },
+                    { type: 'mcq', q: "Perangkat yang digunakan untuk menghubungkan komputer ke internet melalui jaringan telepon adalah...", o: ["Router", "Switch", "Modem", "Hub"], a: "Modem" },
+                    { type: 'mcq', q: "Bahasa pemrograman yang sering digunakan untuk pengembangan web di sisi klien (client-side) adalah...", o: ["PHP", "Python", "Java", "JavaScript"], a: "JavaScript" },
+                    { type: 'mcq', q: "Proses mencari dan memperbaiki kesalahan dalam sebuah program disebut...", o: ["Compiling", "Executing", "Debugging", "Running"], a: "Debugging" },
+                    { type: 'mcq', q: "RAM bersifat 'volatile', yang artinya...", o: ["Data tersimpan permanen", "Data akan hilang jika listrik mati", "Kecepatannya sangat tinggi", "Hanya bisa dibaca"], a: "Data akan hilang jika listrik mati" },
+                    { type: 'mcq', q: "Simbol flowchart yang digunakan untuk memulai atau mengakhiri suatu proses adalah...", o: ["Persegi Panjang", "Jajar Genjang", "Oval", "Belah Ketupat"], a: "Oval" },
+                    { type: 'mcq', q: "Serangan siber yang mencoba menipu pengguna untuk memberikan informasi sensitif disebut...", o: ["Virus", "Worm", "Phishing", "Trojan"], a: "Phishing" },
+                    { type: 'mcq', q: "1 Kilobyte (KB) setara dengan...", o: ["1000 bit", "1024 bit", "1000 byte", "1024 byte"], a: "1024 byte" },
+                    { type: 'mcq', q: "Perangkat lunak yang dirancang untuk merusak sistem komputer disebut...", o: ["Freeware", "Shareware", "Malware", "Adware"], a: "Malware" },
+                    { type: 'mcq', q: "Jaringan komputer yang mencakup area geografis yang luas seperti negara atau benua disebut...", o: ["LAN", "MAN", "WAN", "PAN"], a: "WAN" },
+                    { type: 'mcq', q: "Apa fungsi utama dari Firewall?", o: ["Mempercepat koneksi internet", "Melindungi jaringan dari akses tidak sah", "Menyimpan data cadangan", "Membersihkan virus"], a: "Melindungi jaringan dari akses tidak sah" },
+                    { type: 'short_answer', q: "Kepanjangan dari RAM adalah...", a: "Random Access Memory" },
+                    { type: 'short_answer', q: "Sebutkan nama perangkat keras untuk input suara.", a: "Mikrofon" },
+                    { type: 'short_answer', q: "Dalam flowchart, simbol belah ketupat digunakan untuk merepresentasikan...", a: "Keputusan" },
+                    { type: 'short_answer', q: "HTML adalah singkatan dari...", a: "HyperText Markup Language" },
+                    { type: 'short_answer', q: "Otak dari komputer adalah singkatan dari tiga huruf, yaitu...", a: "CPU" }
+                ]
+            },
+            // 2. Matematika
+            {
+                id: 'q_matematika_1', title: 'Pengetahuan Umum Matematika', subject: 'matematika', difficulty: 'sedang',
+                questions: [
+                    { type: 'mcq', q: "Bentuk sederhana dari (a^3)^2 * a^5 adalah...", o: ["a^10", "a^11", "a^30", "a^6"], a: "a^11" },
+                    { type: 'mcq', q: "Hasil dari 2^3 + 2^2 adalah...", o: ["10", "12", "16", "32"], a: "12" },
+                    { type: 'mcq', q: "Nilai dari 5^0 adalah...", o: ["0", "1", "5", "Tidak terdefinisi"], a: "1" },
+                    { type: 'mcq', q: "Jika 2^x = 32, maka nilai x adalah...", o: ["3", "4", "5", "6"], a: "5" },
+                    { type: 'mcq', q: "Bentuk logaritma dari 3^4 = 81 adalah...", o: ["log3(4) = 81", "log4(81) = 3", "log3(81) = 4", "log81(3) = 4"], a: "log3(81) = 4" },
+                    { type: 'mcq', q: "Nilai dari log10(100) adalah...", o: ["1", "2", "10", "100"], a: "2" },
+                    { type: 'mcq', q: "log(a) + log(b) sama dengan...", o: ["log(a-b)", "log(a+b)", "log(a*b)", "log(a/b)"], a: "log(a*b)" },
+                    { type: 'mcq', q: "Himpunan penyelesaian dari persamaan 2x + 4 = 10 adalah...", o: ["{2}", "{3}", "{5}", "{7}"], a: "{3}" },
+                    { type: 'mcq', q: "Gradien dari garis dengan persamaan y = 3x - 5 adalah...", o: ["3", "-5", "5/3", "1/3"], a: "3" },
+                    { type: 'mcq', q: "Nilai dari sin(30°) adalah...", o: ["0", "1/2", "sqrt(2)/2", "1"], a: "1/2" },
+                    { type: 'mcq', q: "Dalam segitiga siku-siku, perbandingan sisi depan dengan sisi miring disebut...", o: ["Sinus", "Kosinus", "Tangen", "Kotangen"], a: "Sinus" },
+                    { type: 'mcq', q: "Jika cos(A) = 4/5, maka sin(A) adalah...", o: ["3/5", "4/3", "5/4", "3/4"], a: "3/5" },
+                    { type: 'mcq', q: "Bentuk sederhana dari sqrt(75) adalah...", o: ["3*sqrt(5)", "5*sqrt(3)", "25*sqrt(3)", "15*sqrt(5)"], a: "5*sqrt(3)" },
+                    { type: 'mcq', q: "Nilai dari 2^(-3) adalah...", o: ["-6", "-8", "1/6", "1/8"], a: "1/8" },
+                    { type: 'mcq', q: "Hasil dari log2(16) - log2(4) adalah...", o: ["2", "3", "4", "8"], a: "2" },
+                    { type: 'mcq', q: "Persamaan kuadrat x^2 - 5x + 6 = 0 memiliki akar-akar...", o: ["2 dan 3", "-2 dan -3", "1 dan 6", "-1 dan -6"], a: "2 dan 3" },
+                    { type: 'mcq', q: "Sumbu simetri dari fungsi f(x) = x^2 - 4x + 3 adalah...", o: ["x = -2", "x = 4", "x = 2", "x = 1"], a: "x = 2" },
+                    { type: 'mcq', q: "Barisan 2, 5, 8, 11, ... adalah barisan...", o: ["Geometri", "Aritmatika", "Fibonacci", "Kuadrat"], a: "Aritmatika" },
+                    { type: 'mcq', q: "Suku ke-10 dari barisan 2, 5, 8, 11, ... adalah...", o: ["27", "29", "31", "33"], a: "29" },
+                    { type: 'mcq', q: "Nilai dari 3! (3 faktorial) adalah...", o: ["3", "6", "9", "12"], a: "6" },
+                    { type: 'short_answer', q: "Jika f(x) = 2x + 5, maka nilai f(3) adalah...", a: "11" },
+                    { type: 'short_answer', q: "Nilai dari log5(1) adalah...", a: "0" },
+                    { type: 'short_answer', q: "Rumus luas lingkaran adalah...", a: "phi*r^2" },
+                    { type: 'short_answer', q: "Jumlah sudut dalam sebuah segitiga adalah... derajat.", a: "180" },
+                    { type: 'short_answer', q: "Beda dari barisan aritmatika 10, 7, 4, 1, ... adalah...", a: "-3" }
+                ]
+            },
+            // 3. IPA
+            {
+                id: 'q_ipa_1', title: 'Dasar-Dasar Sains', subject: 'ipa', difficulty: 'mudah',
+                questions: [
+                    { type: 'mcq', q: "Planet terdekat dengan Matahari adalah...", o: ["Venus", "Mars", "Merkurius", "Bumi"], a: "Merkurius" },
+                    { type: 'mcq', q: "Gas yang paling banyak terdapat di atmosfer Bumi adalah...", o: ["Oksigen", "Karbondioksida", "Nitrogen", "Argon"], a: "Nitrogen" },
+                    { type: 'mcq', q: "Proses tumbuhan membuat makanannya sendiri disebut...", o: ["Respirasi", "Fotosintesis", "Transpirasi", "Evaporasi"], a: "Fotosintesis" },
+                    { type: 'mcq', q: "Bunyi tidak dapat merambat melalui...", o: ["Benda padat", "Benda cair", "Gas", "Ruang hampa"], a: "Ruang hampa" },
+                    { type: 'mcq', q: "Bagian sel yang berfungsi sebagai pusat pengendali adalah...", o: ["Mitokondria", "Ribosom", "Membran sel", "Nukleus"], a: "Nukleus" },
+                    { type: 'mcq', q: "Gaya yang menyebabkan benda jatuh ke bawah adalah...", o: ["Gaya gesek", "Gaya magnet", "Gaya gravitasi", "Gaya sentrifugal"], a: "Gaya gravitasi" },
+                    { type: 'mcq', q: "Rumus kimia untuk air adalah...", o: ["CO2", "O2", "H2O", "NaCl"], a: "H2O" },
+                    { type: 'mcq', q: "Perubahan wujud dari cair menjadi gas disebut...", o: ["Mencair", "Membeku", "Menguap", "Menyublim"], a: "Menguap" },
+                    { type: 'mcq', q: "Hewan yang dapat hidup di dua alam (darat dan air) disebut...", o: ["Mamalia", "Reptil", "Amfibi", "Ikan"], a: "Amfibi" },
+                    { type: 'mcq', q: "Satuan internasional untuk mengukur suhu adalah...", o: ["Celcius", "Fahrenheit", "Reamur", "Kelvin"], a: "Kelvin" },
+                    { type: 'mcq', q: "Pembangkit listrik tenaga air (PLTA) mengubah energi ... menjadi energi listrik.", o: ["Kinetik", "Potensial", "Kimia", "Nuklir"], a: "Potensial" },
+                    { type: 'mcq', q: "Logam yang dapat ditarik oleh magnet disebut...", o: ["Paramagnetik", "Diamagnetik", "Feromagnetik", "Non-magnetik"], a: "Feromagnetik" },
+                    { type: 'mcq', q: "Pembuluh darah yang membawa darah kaya oksigen dari jantung ke seluruh tubuh adalah...", o: ["Vena", "Arteri", "Kapiler", "Aorta"], a: "Arteri" },
+                    { type: 'mcq', q: "Kekurangan vitamin C dapat menyebabkan penyakit...", o: ["Anemia", "Rahitis", "Skorbut (sariawan)", "Beri-beri"], a: "Skorbut (sariawan)" },
+                    { type: 'mcq', q: "Cahaya matahari membutuhkan waktu sekitar ... untuk sampai ke Bumi.", o: ["8 detik", "8 menit", "8 jam", "8 hari"], a: "8 menit" },
+                    { type: 'mcq', q: "Lapisan pelindung bumi dari radiasi ultraviolet matahari adalah...", o: ["Troposfer", "Stratosfer", "Mesosfer", "Ozon"], a: "Ozon" },
+                    { type: 'mcq', q: "Zat hijau daun pada tumbuhan disebut...", o: ["Klorofil", "Kloroplas", "Stomata", "Xilem"], a: "Klorofil" },
+                    { type: 'mcq', q: "Hukum Newton yang pertama dikenal juga sebagai hukum...", o: ["Aksi-Reaksi", "Gravitasi", "Kelembaman (Inersia)", "Relativitas"], a: "Kelembaman (Inersia)" },
+                    { type: 'mcq', q: "Contoh sumber energi terbarukan adalah...", o: ["Batu bara", "Minyak bumi", "Tenaga surya", "Gas alam"], a: "Tenaga surya" },
+                    { type: 'mcq', q: "Atom terdiri dari tiga partikel subatomik, yaitu...", o: ["Proton, Neutron, Quark", "Proton, Elektron, Foton", "Proton, Neutron, Elektron", "Elektron, Foton, Neutrino"], a: "Proton, Neutron, Elektron" },
+                    { type: 'short_answer', q: "Kerangka manusia tersusun dari banyak...", a: "Tulang" },
+                    { type: 'short_answer', q: "Alat optik yang digunakan untuk melihat benda-benda yang sangat kecil adalah...", a: "Mikroskop" },
+                    { type: 'short_answer', q: "Planet terbesar di tata surya kita adalah...", a: "Jupiter" },
+                    { type: 'short_answer', q: "Proses pemecahan molekul kompleks menjadi molekul sederhana dengan bantuan enzim disebut...", a: "Pencernaan" },
+                    { type: 'short_answer', q: "Unsur kimia dengan simbol 'Fe' adalah...", a: "Besi" }
+                ]
+            },
+             // 4. IPS
+            {
+                id: 'q_ips_1', title: 'Pengetahuan Umum Sosial', subject: 'ips', difficulty: 'mudah',
+                questions: [
+                    { type: 'mcq', q: "Ibu kota negara Indonesia adalah...", o: ["Bandung", "Surabaya", "Medan", "Jakarta"], a: "Jakarta" },
+                    { type: 'mcq', q: "Benua terluas di dunia adalah...", o: ["Afrika", "Eropa", "Amerika", "Asia"], a: "Asia" },
+                    { type: 'mcq', q: "Samudra terluas di dunia adalah...", o: ["Atlantik", "Pasifik", "Hindia", "Arktik"], a: "Pasifik" },
+                    { type: 'mcq', q: "Proklamasi Kemerdekaan Indonesia dibacakan pada tanggal...", o: ["17 Agustus 1945", "18 Agustus 1945", "16 Agustus 1945", "10 November 1945"], a: "17 Agustus 1945" },
+                    { type: 'mcq', q: "Kegiatan manusia untuk memenuhi kebutuhan hidup disebut kegiatan...", o: ["Sosial", "Politik", "Budaya", "Ekonomi"], a: "Ekonomi" },
+                    { type: 'mcq', q: "Manusia sebagai makhluk sosial artinya manusia tidak dapat hidup...", o: ["Sendirian", "Berkelompok", "Dengan aturan", "Tanpa makan"], a: "Sendirian" },
+                    { type: 'mcq', q: "Candi Borobudur terletak di provinsi...", o: ["Jawa Timur", "Jawa Tengah", "Yogyakarta", "Jawa Barat"], a: "Jawa Tengah" },
+                    { type: 'mcq', q: "Gunung tertinggi di dunia adalah...", o: ["Gunung Everest", "Gunung K2", "Gunung Kilimanjaro", "Gunung Fuji"], a: "Gunung Everest" },
+                    { type: 'mcq', q: "Mata uang negara Jepang adalah...", o: ["Won", "Yuan", "Yen", "Ringgit"], a: "Yen" },
+                    { type: 'mcq', q: "Peninggalan sejarah berupa tulisan pada batu disebut...", o: ["Prasasti", "Naskah kuno", "Artefak", "Fosil"], a: "Prasasti" },
+                    { type: 'mcq', q: "Lembaga negara yang bertugas membuat undang-undang adalah...", o: ["Presiden", "Mahkamah Agung", "DPR", "MPR"], a: "DPR" },
+                    { type: 'mcq', q: "Semboyan negara Indonesia adalah...", o: ["Tut Wuri Handayani", "Bhinneka Tunggal Ika", "Garuda Pancasila", "Merdeka atau Mati"], a: "Bhinneka Tunggal Ika" },
+                    { type: 'mcq', q: "Peta yang menggambarkan relief permukaan bumi disebut peta...", o: ["Politik", "Tematik", "Topografi", "Korografi"], a: "Topografi" },
+                    { type: 'mcq', q: "Sistem pemerintahan di mana kekuasaan tertinggi berada di tangan rakyat adalah...", o: ["Monarki", "Oligarki", "Demokrasi", "Aristokrasi"], a: "Demokrasi" },
+                    { type: 'mcq', q: "Garis khayal yang membagi bumi menjadi belahan utara dan selatan disebut...", o: ["Garis Bujur", "Garis Lintang", "Garis Khatulistiwa", "Garis Meridian"], a: "Garis Khatulistiwa" },
+                    { type: 'mcq', q: "Perang Dunia II berakhir pada tahun...", o: ["1942", "1945", "1948", "1950"], a: "1945" },
+                    { type: 'mcq', q: "Organisasi PBB yang mengurusi masalah pendidikan, ilmu pengetahuan, dan kebudayaan adalah...", o: ["WHO", "UNICEF", "UNESCO", "IMF"], a: "UNESCO" },
+                    { type: 'mcq', q: "Kegiatan jual beli antar negara disebut...", o: ["Produksi", "Konsumsi", "Distribusi", "Perdagangan Internasional"], a: "Perdagangan Internasional" },
+                    { type: 'mcq', q: "Siapakah yang dikenal sebagai Bapak Proklamator Indonesia?", o: ["Mohammad Hatta", "Soekarno", "Soekarno dan Hatta", "Sutan Sjahrir"], a: "Soekarno dan Hatta" },
+                    { type: 'mcq', q: "Tiga pembagian waktu di Indonesia adalah...", o: ["WIB, WITA, Waktu Lokal", "WIB, WIT, Waktu Jakarta", "WIB, WITA, WIT", "Waktu Pagi, Siang, Malam"], a: "WIB, WITA, WIT" },
+                    { type: 'short_answer', q: "Sungai terpanjang di dunia adalah...", a: "Sungai Nil" },
+                    { type: 'short_answer', q: "Proses interaksi sosial yang saling mempengaruhi antara individu disebut...", a: "Interaksi sosial" },
+                    { type: 'short_answer', q: "Peninggalan zaman prasejarah yang berupa meja batu untuk sesajen disebut...", a: "Dolmen" },
+                    { type: 'short_answer', q: "Ilmu yang mempelajari tentang peta disebut...", a: "Kartografi" },
+                    { type: 'short_answer', q: "Tindakan mengurangi jumlah barang yang diminta ketika harga naik disebut hukum...", a: "Permintaan" }
+                ]
+            },
+            // 5. Bahasa Indonesia
+            {
+                id: 'q_bi_1', title: 'Kaidah Bahasa & Sastra', subject: 'bahasa_indonesia', difficulty: 'mudah',
+                questions: [
+                    { type: 'mcq', q: "Kata yang berfungsi sebagai subjek dalam kalimat 'Ibu memasak nasi' adalah...", o: ["Ibu", "memasak", "nasi", "di dapur"], a: "Ibu" },
+                    { type: 'mcq', q: "Sinonim dari kata 'pandai' adalah...", o: ["Bodoh", "Malas", "Cerdas", "Rajin"], a: "Cerdas" },
+                    { type: 'mcq', q: "Antonim dari kata 'gelap' adalah...", o: ["Hitam", "Kelam", "Redup", "Terang"], a: "Terang" },
+                    { type: 'mcq', q: "Tanda baca yang digunakan untuk mengakhiri kalimat berita adalah...", o: ["Tanda tanya (?)", "Tanda seru (!)", "Tanda titik (.)", "Tanda koma (,)"], a: "Tanda titik (.)" },
+                    { type: 'mcq', q: "Berikut ini yang termasuk kata kerja (verba) adalah...", o: ["Meja", "Cantik", "Membaca", "Dengan"], a: "Membaca" },
+                    { type: 'mcq', q: "Puisi lama yang setiap baitnya terdiri dari empat baris dan bersajak a-b-a-b adalah...", o: ["Pantun", "Gurindam", "Syair", "Karmina"], a: "Syair" },
+                    { type: 'mcq', q: "Gabungan kata yang memiliki arti baru disebut...", o: ["Kata ulang", "Kata majemuk", "Kata dasar", "Kata turunan"], a: "Kata majemuk" },
+                    { type: 'mcq', q: "Unsur intrinsik dalam sebuah cerita yang berkaitan dengan tempat dan waktu kejadian adalah...", o: ["Tema", "Alur", "Latar", "Amanat"], a: "Latar" },
+                    { type: 'mcq', q: "Kalimat yang mengandung perintah atau ajakan disebut kalimat...", o: ["Berita", "Tanya", "Perintah (Imperatif)", "Pasif"], a: "Perintah (Imperatif)" },
+                    { type: 'mcq', q: "Penulisan gelar 'Sarjana Ekonomi' yang benar adalah...", o: ["S.E.", "S.E", "SE.", "S,E"], a: "S.E." },
+                    { type: 'mcq', q: "Imbuhan 'me-' pada kata 'baca' menjadi 'membaca'. Perubahan ini disebut...", o: ["Peluluhan", "Penyisipan", "Penggabungan", "Pengurangan"], a: "Peluluhan" },
+                    { type: 'mcq', q: "'Besar kepala' adalah contoh dari...", o: ["Peribahasa", "Majas", "Ungkapan (Idiom)", "Slogan"], a: "Ungkapan (Idiom)" },
+                    { type: 'mcq', q: "Orang yang ahli dalam bidang bahasa disebut...", o: ["Pustakawan", "Sastrawan", "Linguis", "Editor"], a: "Linguis" },
+                    { type: 'mcq', q: "Cerita yang tokohnya adalah binatang yang berperilaku seperti manusia disebut...", o: ["Legenda", "Mite", "Sage", "Fabel"], a: "Fabel" },
+                    { type: 'mcq', q: "Kata depan 'di' yang menunjukkan tempat ditulis...", o: ["Digabung dengan kata berikutnya", "Dipisah dari kata berikutnya", "Menggunakan tanda hubung", "Selalu di awal kalimat"], a: "Dipisah dari kata berikutnya" },
+                    { type: 'mcq', q: "Gagasan utama yang mendasari sebuah cerita disebut...", o: ["Amanat", "Tema", "Alur", "Tokoh"], a: "Tema" },
+                    { type: 'mcq', q: "Kalimat 'Bola ditendang Budi' adalah contoh kalimat...", o: ["Aktif", "Pasif", "Langsung", "Tidak Langsung"], a: "Pasif" },
+                    { type: 'mcq', q: "Rangkaian peristiwa dalam sebuah cerita disebut...", o: ["Latar", "Alur", "Penokohan", "Sudut pandang"], a: "Alur" },
+                    { type: 'mcq', q: "Teks yang berisi langkah-langkah untuk melakukan sesuatu disebut teks...", o: ["Deskripsi", "Narasi", "Eksposisi", "Prosedur"], a: "Prosedur" },
+                    { type: 'mcq', q: "Singkatan dari 'Perserikatan Bangsa-Bangsa' adalah...", o: ["P.B.B", "PBB.", "PBB", "P.B-B."], a: "PBB" },
+                    { type: 'short_answer', q: "Predikat dalam kalimat 'Ayah membaca koran di teras' adalah...", a: "membaca" },
+                    { type: 'short_answer', q: "Peribahasa yang berarti sangat cocok atau serasi adalah 'Bagai pinang dibelah...'", a: "dua" },
+                    { type: 'short_answer', q: "Kata ulang yang bermakna 'saling' terdapat pada kata...", a: "tolong-menolong" },
+                    { type: 'short_answer', q: "Tokoh utama dalam cerita 'Malin Kundang' adalah...", a: "Malin Kundang" },
+                    { type: 'short_answer', q: "Karya sastra yang berisi cerita rekaan atau khayalan disebut...", a: "Fiksi" }
+                ]
+            },
+            // 6. Bahasa Inggris
+            {
+                id: 'q_be_1', title: 'Basic English Grammar & Vocab', subject: 'bahasa_inggris', difficulty: 'mudah',
+                questions: [
+                    { type: 'mcq', q: "I ... a student.", o: ["is", "am", "are", "be"], a: "am" },
+                    { type: 'mcq', q: "She ... English every day.", o: ["study", "studies", "studying", "is study"], a: "studies" },
+                    { type: 'mcq', q: "What is the past tense of 'go'?", o: ["Goed", "Gone", "Went", "Going"], a: "Went" },
+                    { type: 'mcq', q: "There are many ... in the library.", o: ["book", "books", "booking", "booked"], a: "books" },
+                    { type: 'mcq', q: "A person who flies a plane is called a...", o: ["Driver", "Captain", "Pilot", "Sailor"], a: "Pilot" },
+                    { type: 'mcq', q: "The opposite of 'big' is...", o: ["Large", "Huge", "Small", "Wide"], a: "Small" },
+                    { type: 'mcq', q: "My book is ... the table.", o: ["in", "on", "at", "under"], a: "on" },
+                    { type: 'mcq', q: "He is ... than his brother.", o: ["tall", "taller", "tallest", "more tall"], a: "taller" },
+                    { type: 'mcq', q: "Which one is NOT a fruit?", o: ["Apple", "Banana", "Carrot", "Orange"], a: "Carrot" },
+                    { type: 'mcq', q: "We use our ... to see.", o: ["Ears", "Nose", "Mouth", "Eyes"], a: "Eyes" },
+                    { type: 'mcq', q: "The plural form of 'child' is...", o: ["Childs", "Children", "Childes", "Childrens"], a: "Children" },
+                    { type: 'mcq', q: "I bought a ... of shoes yesterday.", o: ["pair", "piece", "slice", "bar"], a: "pair" },
+                    { type: 'mcq', q: "The sun ... in the east.", o: ["rise", "rises", "rose", "risen"], a: "rises" },
+                    { type: 'mcq', q: "'...' is your name?", o: ["Who", "Where", "When", "What"], a: "What" },
+                    { type: 'mcq', q: "Can you help ...?", o: ["I", "my", "me", "mine"], a: "me" },
+                    { type: 'mcq', q: "It is a ... day today.", o: ["beauty", "beautiful", "beautifully", "beautify"], a: "beautiful" },
+                    { type: 'mcq', q: "They ... to the cinema last night.", o: ["go", "are going", "went", "have gone"], a: "went" },
+                    { type: 'mcq', q: "A cat says...", o: ["Woof", "Moo", "Meow", "Oink"], a: "Meow" },
+                    { type: 'mcq', q: "How ... is this T-shirt?", o: ["many", "much", "old", "far"], a: "much" },
+                    { type: 'mcq', q: "I am listening ... music.", o: ["at", "for", "to", "in"], a: "to" },
+                    { type: 'short_answer', q: "The day after Monday is...", a: "Tuesday" },
+                    { type: 'short_answer', q: "What is the capital of England?", a: "London" },
+                    { type: 'short_answer', q: "The third person singular pronoun for a male is...", a: "He" },
+                    { type: 'short_answer', q: "We use a pen to...", a: "write" },
+                    { type: 'short_answer', q: "The month before June is...", a: "May" }
+                ]
+            },
+            // 7. PAI
+            {
+                id: 'q_pai_1', title: 'Dasar-Dasar Agama Islam', subject: 'pai', difficulty: 'mudah',
+                questions: [
+                    { type: 'mcq', q: "Rukun Islam yang pertama adalah...", o: ["Shalat", "Puasa", "Syahadat", "Zakat"], a: "Syahadat" },
+                    { type: 'mcq', q: "Kitab suci umat Islam adalah...", o: ["Injil", "Taurat", "Zabur", "Al-Qur'an"], a: "Al-Qur'an" },
+                    { type: 'mcq', q: "Shalat wajib yang dikerjakan pada pagi hari adalah shalat...", o: ["Dzuhur", "Ashar", "Subuh", "Maghrib"], a: "Subuh" },
+                    { type: 'mcq', q: "Berapa jumlah Rukun Iman?", o: ["4", "5", "6", "7"], a: "6" },
+                    { type: 'mcq', q: "Nabi terakhir yang diutus oleh Allah SWT adalah...", o: ["Nabi Isa AS", "Nabi Musa AS", "Nabi Ibrahim AS", "Nabi Muhammad SAW"], a: "Nabi Muhammad SAW" },
+                    { type: 'mcq', q: "Puasa pada bulan Ramadhan hukumnya...", o: ["Sunnah", "Wajib", "Haram", "Makruh"], a: "Wajib" },
+                    { type: 'mcq', q: "Malaikat yang bertugas mencatat amal baik manusia adalah...", o: ["Jibril", "Mikail", "Raqib", "Izrail"], a: "Raqib" },
+                    { type: 'mcq', q: "Kiblat umat Islam saat melaksanakan shalat menghadap ke...", o: ["Masjidil Aqsa", "Masjid Nabawi", "Ka'bah", "Gunung Uhud"], a: "Ka'bah" },
+                    { type: 'mcq', q: "Tempat pertama kali wahyu diturunkan kepada Nabi Muhammad SAW adalah di...", o: ["Gua Tsur", "Gua Hira", "Jabal Nur", "Padang Arafah"], a: "Gua Hira" },
+                    { type: 'mcq', q: "Hari raya umat Islam setelah selesai berpuasa Ramadhan disebut...", o: ["Idul Adha", "Idul Fitri", "Isra Mi'raj", "Maulid Nabi"], a: "Idul Fitri" },
+                    { type: 'mcq', q: "Surat pertama dalam Al-Qur'an adalah...", o: ["Al-Baqarah", "An-Naas", "Al-Ikhlas", "Al-Fatihah"], a: "Al-Fatihah" },
+                    { type: 'mcq', q: "Sifat 'mustahil' bagi Allah SWT adalah sifat yang...", o: ["Wajib dimiliki Allah", "Boleh dimiliki Allah", "Tidak mungkin dimiliki Allah", "Sama dengan sifat manusia"], a: "Tidak mungkin dimiliki Allah" },
+                    { type: 'mcq', q: "Zakat yang wajib dikeluarkan pada bulan Ramadhan disebut...", o: ["Zakat Mal", "Zakat Profesi", "Zakat Fitrah", "Infaq"], a: "Zakat Fitrah" },
+                    { type: 'mcq', q: "Percaya kepada hari akhir termasuk dalam Rukun...", o: ["Islam", "Iman", "Shalat", "Haji"], a: "Iman" },
+                    { type: 'mcq', q: "Siapakah sahabat Nabi yang mendapat gelar 'Al-Faruq' (pembeda)?", o: ["Abu Bakar Ash-Shiddiq", "Umar bin Khattab", "Utsman bin Affan", "Ali bin Abi Thalib"], a: "Umar bin Khattab" },
+                    { type: 'mcq', q: "Peristiwa hijrahnya Nabi Muhammad SAW adalah dari kota Mekkah ke kota...", o: ["Thaif", "Madinah", "Syam", "Yaman"], a: "Madinah" },
+                    { type: 'mcq', q: "Nama lain dari hari kiamat adalah...", o: ["Yaumul Hisab", "Yaumul Mizan", "Yaumul Akhir", "Semua benar"], a: "Semua benar" },
+                    { type: 'mcq', q: "Hukum memakan daging babi bagi umat Islam adalah...", o: ["Halal", "Haram", "Makruh", "Mubah"], a: "Haram" },
+                    { type: 'mcq', q: "Menyembelih hewan kurban dilaksanakan pada hari raya...", o: ["Idul Fitri", "Isra Mi'raj", "Tahun Baru Hijriah", "Idul Adha"], a: "Idul Adha" },
+                    { type: 'mcq', q: "Asmaul Husna berjumlah...", o: ["77", "88", "99", "100"], a: "99" },
+                    { type: 'short_answer', q: "Shalat sunnah yang mengiringi shalat fardhu disebut shalat...", a: "Rawatib" },
+                    { type: 'short_answer', q: "Istri pertama Nabi Muhammad SAW bernama...", a: "Khadijah" },
+                    { type: 'short_answer', q: "Malaikat yang bertugas menyampaikan wahyu adalah...", a: "Jibril" },
+                    { type: 'short_answer', q: "Rukun Islam yang kelima adalah...", a: "Naik haji" },
+                    { type: 'short_answer', q: "Kitab suci yang diturunkan kepada Nabi Musa AS adalah...", a: "Taurat" }
+                ]
+            },
+            // 8. PPKN
+            {
+                id: 'q_ppkn_1', title: 'Dasar Negara dan Kewarganegaraan', subject: 'ppkn', difficulty: 'mudah',
+                questions: [
+                    { type: 'mcq', q: "Dasar negara Republik Indonesia adalah...", o: ["UUD 1945", "Pancasila", "Bhinneka Tunggal Ika", "Tap MPR"], a: "Pancasila" },
+                    { type: 'mcq', q: "Sila pertama Pancasila berbunyi...", o: ["Kemanusiaan yang Adil dan Beradab", "Persatuan Indonesia", "Ketuhanan Yang Maha Esa", "Keadilan Sosial bagi Seluruh Rakyat Indonesia"], a: "Ketuhanan Yang Maha Esa" },
+                    { type: 'mcq', q: "Lambang sila kedua Pancasila adalah...", o: ["Bintang", "Rantai", "Pohon Beringin", "Padi dan Kapas"], a: "Rantai" },
+                    { type: 'mcq', q: "Bhinneka Tunggal Ika memiliki arti...", o: ["Bersatu kita teguh", "Berbeda-beda tetapi tetap satu jua", "Musyawarah untuk mufakat", "Rajin pangkal pandai"], a: "Berbeda-beda tetapi tetap satu jua" },
+                    { type: 'mcq', q: "Lembaga legislatif di Indonesia adalah...", o: ["Presiden dan Wakil Presiden", "Mahkamah Agung", "Dewan Perwakilan Rakyat (DPR)", "Komisi Yudisial"], a: "Dewan Perwakilan Rakyat (DPR)" },
+                    { type: 'mcq', q: "UUD 1945 diamandemen sebanyak... kali.", o: ["Satu", "Dua", "Tiga", "Empat"], a: "Empat" },
+                    { type: 'mcq', q: "Kekuasaan kehakiman dipegang oleh...", o: ["MPR", "Polisi", "Mahkamah Agung dan Mahkamah Konstitusi", "Kejaksaan Agung"], a: "Mahkamah Agung dan Mahkamah Konstitusi" },
+                    { type: 'mcq', q: "Setiap warga negara wajib mengikuti pendidikan dasar. Hal ini tercantum dalam UUD 1945 pasal...", o: ["29", "30", "31", "32"], a: "31" },
+                    { type: 'mcq', q: "Hari lahirnya Pancasila diperingati setiap tanggal...", o: ["1 Juni", "17 Agustus", "28 Oktober", "10 November"], a: "1 Juni" },
+                    { type: 'mcq', q: "Sikap yang sesuai dengan sila ketiga Pancasila adalah...", o: ["Rajin beribadah", "Menghormati orang tua", "Cinta tanah air", "Suka menolong teman"], a: "Cinta tanah air" },
+                    { type: 'mcq', q: "Pemilihan umum (Pemilu) di Indonesia diselenggarakan setiap... tahun sekali.", o: ["3", "4", "5", "6"], a: "5" },
+                    { type: 'mcq', q: "Batas usia minimal untuk memiliki hak pilih dalam Pemilu adalah...", o: ["15 tahun", "17 tahun", "18 tahun", "21 tahun"], a: "17 tahun" },
+                    { type: 'mcq', q: "Aturan atau norma yang berlaku dalam masyarakat disebut...", o: ["Hukum", "Kebiasaan", "Adat istiadat", "Semua benar"], a: "Semua benar" },
+                    { type: 'mcq', q: "Lagu kebangsaan Indonesia adalah...", o: ["Garuda Pancasila", "Indonesia Raya", "Maju Tak Gentar", "Hari Merdeka"], a: "Indonesia Raya" },
+                    { type: 'mcq', q: "Contoh hak seorang siswa di sekolah adalah...", o: ["Mendapat pengajaran", "Menaati tata tertib", "Mengerjakan PR", "Menghormati guru"], a: "Mendapat pengajaran" },
+                    { type: 'mcq', q: "Contoh kewajiban warga negara adalah...", o: ["Mendapat perlindungan hukum", "Membayar pajak", "Mendapat pekerjaan", "Menggunakan fasilitas umum"], a: "Membayar pajak" },
+                    { type: 'mcq', q: "Bentuk negara Indonesia adalah...", o: ["Serikat", "Kerajaan", "Republik", "Monarki Konstitusional"], a: "Republik" },
+                    { type: 'mcq', q: "Kepala pemerintahan di Indonesia adalah seorang...", o: ["Raja", "Perdana Menteri", "Sultan", "Presiden"], a: "Presiden" },
+                    { type: 'mcq', q: "Toleransi antarumat beragama sesuai dengan pengamalan sila ke...", o: ["Satu", "Dua", "Tiga", "Empat"], a: "Satu" },
+                    { type: 'mcq', q: "Pembukaan UUD 1945 terdiri dari... alinea.", o: ["Dua", "Tiga", "Empat", "Lima"], a: "Empat" },
+                    { type: 'short_answer', q: "BPUPKI adalah singkatan dari...", a: "Badan Penyelidik Usaha-usaha Persiapan Kemerdekaan Indonesia" },
+                    { type: 'short_answer', q: "Lambang negara Indonesia adalah burung...", a: "Garuda" },
+                    { type: 'short_answer', q: "Bunyi sila kelima Pancasila adalah Keadilan ... bagi seluruh rakyat Indonesia.", a: "sosial" },
+                    { type: 'short_answer', q: "Lembaga yang berwenang menguji undang-undang terhadap UUD 1945 adalah...", a: "Mahkamah Konstitusi" },
+                    { type: 'short_answer', q: "Tiga fungsi utama negara (Trias Politika) adalah legislatif, eksekutif, dan...", a: "yudikatif" }
+                ]
+            },
+            // 9. PJOK
+            {
+                id: 'q_pjok_1', title: 'Olahraga dan Kesehatan', subject: 'pjok', difficulty: 'mudah',
+                questions: [
+                    { type: 'mcq', q: "Induk organisasi sepak bola dunia adalah...", o: ["FIBA", "FIFA", "BWF", "FINA"], a: "FIFA" },
+                    { type: 'mcq', q: "Berapa jumlah pemain dalam satu tim bola basket yang berada di lapangan?", o: ["5 orang", "6 orang", "7 orang", "11 orang"], a: "5 orang" },
+                    { type: 'mcq', q: "Start yang digunakan untuk lari jarak pendek adalah start...", o: ["Berdiri", "Melayang", "Jongkok", "Duduk"], a: "Jongkok" },
+                    { type: 'mcq', q: "Pukulan pertama untuk memulai permainan bulu tangkis disebut...", o: ["Smash", "Dropshot", "Servis", "Lob"], a: "Servis" },
+                    { type: 'mcq', q: "Gerakan pemanasan sebelum berolahraga bertujuan untuk...", o: ["Meningkatkan kekuatan", "Meningkatkan kecepatan", "Mencegah cedera", "Membentuk otot"], a: "Mencegah cedera" },
+                    { type: 'mcq', q: "Gaya renang yang gerakannya menyerupai katak adalah gaya...", o: ["Bebas", "Dada", "Punggung", "Kupu-kupu"], a: "Dada" },
+                    { type: 'mcq', q: "Senam yang diiringi musik dengan gerakan ritmis disebut senam...", o: ["Lantai", "Kebugaran", "Irama (Ritmik)", "Artistik"], a: "Irama (Ritmik)" },
+                    { type: 'mcq', q: "Makanan yang mengandung karbohidrat berfungsi sebagai sumber...", o: ["Tenaga", "Pembangun", "Pengatur", "Vitamin"], a: "Tenaga" },
+                    { type: 'mcq', q: "Berikut ini yang termasuk penyakit tidak menular adalah...", o: ["Flu", "Cacar air", "Diabetes", "TBC"], a: "Diabetes" },
+                    { type: 'mcq', q: "Berapa lama waktu normal dalam satu pertandingan sepak bola?", o: ["2 x 30 menit", "2 x 40 menit", "2 x 45 menit", "2 x 50 menit"], a: "2 x 45 menit" },
+                    { type: 'mcq', q: "Teknik dasar dalam bola voli untuk mengoper bola kepada teman disebut...", o: ["Servis", "Smash", "Blok", "Passing"], a: "Passing" },
+                    { type: 'mcq', q: "Istilah 'finish' dalam olahraga lari berarti...", o: ["Garis awal", "Garis tengah", "Garis akhir", "Garis samping"], a: "Garis akhir" },
+                    { type: 'mcq', q: "Sikap lilin adalah salah satu gerakan dalam senam...", o: ["Irama", "Lantai", "Kebugaran", "Pagi"], a: "Lantai" },
+                    { type: 'mcq', q: "Manfaat utama dari tidur yang cukup bagi tubuh adalah...", o: ["Membuat lapar", "Memulihkan energi", "Menambah berat badan", "Membuat lelah"], a: "Memulihkan energi" },
+                    { type: 'mcq', q: "Pertolongan Pertama Pada Kecelakaan disingkat menjadi...", o: ["PMI", "PMR", "P3K", "UKS"], a: "P3K" },
+                    { type: 'mcq', q: "Dalam permainan tenis meja, alat pemukulnya disebut...", o: ["Raket", "Stik", "Bet", "Kayu"], a: "Bet" },
+                    { type: 'mcq', q: "Jumlah pemain dalam satu tim bola voli adalah...", o: ["4 orang", "5 orang", "6 orang", "7 orang"], a: "6 orang" },
+                    { type: 'mcq', q: "Push-up adalah latihan untuk melatih kekuatan otot...", o: ["Perut", "Kaki", "Lengan dan dada", "Punggung"], a: "Lengan dan dada" },
+                    { type: 'mcq', q: "Menjaga kebersihan diri dan lingkungan dapat mencegah...", o: ["Cedera", "Penyakit", "Kelelahan", "Stres"], a: "Penyakit" },
+                    { type: 'mcq', q: "Cabang olahraga atletik yang menggunakan alat seperti lembing, cakram, dan peluru disebut nomor...", o: ["Lari", "Lompat", "Lempar", "Tolak"], a: "Lempar" },
+                    { type: 'short_answer', q: "Posisi awal saat akan melakukan lompat jauh disebut...", a: "Awalan" },
+                    { type: 'short_answer', q: "Zat gizi yang berfungsi untuk membangun dan memperbaiki sel tubuh adalah...", a: "Protein" },
+                    { type: 'short_answer', q: "Gerakan menggiring bola dalam sepak bola disebut...", a: "Dribbling" },
+                    { type: 'short_answer', q: "Induk organisasi bola voli di Indonesia adalah...", a: "PBVSI" },
+                    { type: 'short_answer', q: "Pesta olahraga negara-negara Asia Tenggara disebut...", a: "SEA Games" }
+                ]
+            }
+        ]
+    };
+
+    // Fungsi untuk mengisi db.classes secara dinamis
+    function initializeClasses() {
+        const allSubjects = db.subjects.map(s => s.id);
+        
+        for (let i = 0; i < 12; i++) {
+            const className = `X-${String.fromCharCode(65 + i)}`;
+            const classId = `c${i + 1}`;
+            // Semua kelas diasumsikan bisa mengakses semua mata pelajaran
+            db.classes[classId] = { name: className, subjectIds: allSubjects };
+        }
+    }
+    initializeClasses();
+
+    // === STATE APLIKASI ===
+    let appState = {
+        currentUser: null,
+        activePage: 'main-page',
+        currentQuiz: null,
+        currentQuestionIndex: 0,
+        userAnswers: [],
+        timerInterval: null,
+        quizMode: 'belajar',
+        proctoringCount: 0,
+    };
+    
+    // === ELEMEN DOM ===
+    const loginForm = document.getElementById('login-form');
+    const loginError = document.getElementById('login-error');
+    const modalContainer = document.getElementById('modal-container');
+    const studentModal = document.getElementById('student-modal');
+    const quizModal = document.getElementById('quiz-modal');
+    const deleteModal = document.getElementById('delete-modal');
+    const leaderboardModal = document.getElementById('leaderboard-modal');
+    const reviewModal = document.getElementById('review-modal');
+
+
+    // === FUNGSI UTAMA ===
+
+    // --- Navigasi ---
+    function navigateTo(pageId) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(pageId).classList.add('active');
+        appState.activePage = pageId;
+    }
+
+
+    // --- Login & Logout ---
+    loginForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const email = document.getElementById('email').value;
+        const password = document.getElementById('password').value;
+        const user = db.users[email];
+
+        if (user && user.password === password) {
+            appState.currentUser = { email, ...user };
+            if (user.role === 'admin') {
+                initAdminDashboard();
+                navigateTo('admin-dashboard');
+            } else if (user.role === 'student' && db.classes[user.classId]) {
+                initStudentClassroom();
+                navigateTo('student-classroom');
+            } else {
+                 loginError.textContent = 'Siswa tidak terdaftar di kelas manapun!';
+                 loginError.classList.remove('hidden');
+            }
+        } else {
+            loginError.textContent = 'Email atau password salah!';
+            loginError.classList.remove('hidden');
+        }
+    });
+
+    // Logout disesuaikan untuk semua tombol logout
+    document.querySelectorAll('#admin-logout-btn, #student-logout-btn').forEach(btn => {
+        btn.addEventListener('click', logout);
+    });
+
+    function logout() {
+        appState.currentUser = null;
+        document.getElementById('email').value = '';
+        document.getElementById('password').value = '';
+        navigateTo('main-page');
+    }
+
+    // --- Inisialisasi Dashboard ---
+    function initAdminDashboard() {
+        document.getElementById('admin-name').textContent = `Welcome, ${appState.currentUser.name}`;
+        renderAdminQuizList();
+        renderAdminStudentList();
+        renderAdminClassList();
+        renderAdminScoreReports();
+        
+        const subjectSelect = document.getElementById('quiz-subject-input');
+        if (subjectSelect) {
+            subjectSelect.innerHTML = db.subjects.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+        }
+    }
+
+    function initStudentClassroom() {
+        const user = appState.currentUser;
+        const classroom = db.classes[user.classId];
+        document.getElementById('student-name').textContent = user.name;
+        document.getElementById('student-class-name').textContent = classroom.name;
+        renderSubjectSelection(classroom.subjectIds);
+    }
+    
+    // --- Render Elemen UI ---
+    function renderAdminQuizList() {
+        const container = document.getElementById('admin-quiz-list');
+        container.innerHTML = db.quizzes.map(quiz => {
+            const subjectName = db.subjects.find(s => s.id === quiz.subject)?.name || 'N/A';
+            return `
+            <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
+                <div>
+                    <p class="font-semibold">${quiz.title}</p>
+                    <p class="text-sm text-gray-600">${subjectName} | ${quiz.questions.length} Soal</p>
+                </div>
+            </div>
+            `
+        }).join('');
+    }
+
+
+    function renderAdminClassList() {
+        const container = document.getElementById('admin-class-list');
+        container.innerHTML = Object.entries(db.classes).map(([id, cls]) => {
+            const studentCount = Object.values(db.users).filter(u => u.role === 'student' && u.classId === id).length;
+            return `
+            <div class="bg-gray-50 p-3 rounded-lg">
+                <p class="font-semibold">${cls.name}</p>
+                <p class="text-sm text-gray-600">${studentCount} Siswa | ${cls.subjectIds.length} Mapel</p>
+            </div>
+            `
+        }).join('');
+    }
+
+    function renderAdminStudentList() {
+        const listContainer = document.getElementById('admin-student-list');
+        listContainer.innerHTML = Object.entries(db.users)
+            .filter(([_, user]) => user.role === 'student')
+            .map(([email, user]) => {
+                const className = db.classes[user.classId]?.name || 'Belum ada kelas';
+                return `
+                 <div class="flex justify-between items-center bg-gray-50 p-3 rounded-lg">
+                    <div>
+                        <p class="font-semibold">${user.name}</p>
+                        <p class="text-sm text-gray-600">${email} | Kelas: ${className}</p>
+                    </div>
+                </div>
+            `}).join('');
+    }
+
+    function renderAdminScoreReports() {
+        const container = document.getElementById('admin-score-report');
+        if(db.scores.length === 0) {
+            container.innerHTML = `<p class="text-gray-500">Belum ada skor yang masuk.</p>`;
+            return;
+        }
+        container.innerHTML = [...db.scores].reverse().map(score => `
+             <div class="bg-gray-50 p-3 rounded-lg">
+                <p class="font-semibold">${score.studentName} - ${score.quizTitle}</p>
+                <p class="text-sm text-gray-600">Skor: <span class="font-bold text-indigo-600">${score.score}</span> | Tanggal: ${score.date}</p>
+            </div>
+        `).join('');
+    }
+    
+    function renderSubjectSelection(subjectIds) {
+        const container = document.getElementById('subject-selection');
+        container.innerHTML = subjectIds
+            .map(id => db.subjects.find(s => s.id === id))
+            .filter(Boolean) // Memastikan tidak ada subject yang undefined
+            .map(subject => `
+            <div data-subject-id="${subject.id}" class="subject-card-new h-52 text-white cursor-pointer shadow-lg">
+                <div class="bg-image ${subject.theme}"></div>
+                <div class="overlay"></div>
+                <div class="themed-content h-full flex flex-col justify-end p-5">
+                    <i class="fas ${subject.icon} text-4xl mb-3 drop-shadow-lg"></i>
+                    <h3 class="text-2xl font-bold tracking-tight">${subject.name}</h3>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    function renderQuizListPage(subjectId) {
+        const subject = db.subjects.find(s => s.id === subjectId);
+        const quizzesForSubject = db.quizzes.filter(q => q.subject === subjectId);
+
+        document.getElementById('quiz-list-title').textContent = `Kuis Tersedia: ${subject.name}`;
+        const container = document.getElementById('quiz-cards-container');
+
+        if (quizzesForSubject.length === 0) {
+            container.innerHTML = `<p class="text-center text-gray-500 col-span-full">Belum ada kuis untuk mata pelajaran ini.</p>`;
+        } else {
+            container.innerHTML = quizzesForSubject.map(quiz => `
+                <div class="bg-white p-6 rounded-xl shadow-lg flex flex-col">
+                    <h3 class="text-xl font-bold mb-2">${quiz.title}</h3>
+                    <p class="text-gray-500 mb-4 flex-grow">${quiz.questions.length} Soal | Kesulitan: ${quiz.difficulty}</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-auto">
+                         <button data-quiz-id="${quiz.id}" data-mode="belajar" class="w-full bg-blue-500 text-white py-2 rounded-lg hover:bg-blue-600 transition">Mode Belajar</button>
+                        <button data-quiz-id="${quiz.id}" data-mode="kompetisi" class="w-full bg-red-500 text-white py-2 rounded-lg hover:bg-red-600 transition">Mode Kompetisi</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        navigateTo('quiz-list-page');
+    }
+
+    // --- Manajemen Siswa (Admin) ---
+    document.getElementById('add-student-btn').addEventListener('click', openStudentModal);
+    document.getElementById('cancel-student-modal').addEventListener('click', closeModals);
+    document.getElementById('student-form').addEventListener('submit', saveStudent);
+
+    function openStudentModal() {
+        document.getElementById('student-form').reset();
+        const classSelect = document.getElementById('student-class-select');
+        classSelect.innerHTML = Object.entries(db.classes)
+            .map(([id, cls]) => `<option value="${id}">${cls.name}</option>`).join('');
+        
+        modalContainer.classList.remove('hidden');
+        studentModal.classList.remove('hidden');
+    }
+
+    function saveStudent(e) {
+        e.preventDefault();
+        const name = document.getElementById('student-name-input').value;
+        const email = document.getElementById('student-email-input').value;
+        let password = document.getElementById('student-password-input').value;
+        const classId = document.getElementById('student-class-select').value;
+
+        if (db.users[email]) {
+            alert('Email sudah terdaftar!');
+            return;
+        }
+
+        if (!password) {
+            password = `siswa${Math.floor(100 + Math.random() * 900)}`; // Buat password acak
+        }
+
+        db.users[email] = { password, role: 'student', name, classId };
+        
+        renderAdminStudentList();
+        renderAdminClassList(); // Update jumlah siswa di kelas
+        closeModals();
+    }
+    
+    function closeModals() {
+        modalContainer.classList.add('hidden');
+        if (quizModal) quizModal.classList.add('hidden');
+        if (deleteModal) deleteModal.classList.add('hidden');
+        if (studentModal) studentModal.classList.add('hidden');
+        if (leaderboardModal) leaderboardModal.classList.add('hidden');
+        if (reviewModal) reviewModal.classList.add('hidden');
+    }
+
+    // --- Logika Kuis (Siswa) ---
+    document.getElementById('subject-selection').addEventListener('click', e => {
+        const subjectCard = e.target.closest('.subject-card-new');
+        if (subjectCard) {
+            const subjectId = subjectCard.dataset.subjectId;
+            renderQuizListPage(subjectId);
+        }
+    });
+
+    document.getElementById('back-to-classroom-btn').addEventListener('click', () => navigateTo('student-classroom'));
+    
+    document.getElementById('quiz-cards-container').addEventListener('click', e => {
+        const button = e.target.closest('button[data-quiz-id]');
+        if (button) {
+            const quizId = button.dataset.quizId;
+            const mode = button.dataset.mode;
+            startQuiz(quizId, mode);
+        }
+    });
+
+    function startQuiz(quizId, mode) {
+        const quiz = db.quizzes.find(q => q.id === quizId);
+        appState.currentQuiz = quiz;
+        appState.currentQuestionIndex = 0;
+        appState.userAnswers = new Array(quiz.questions.length).fill(null);
+        appState.quizMode = mode;
+        appState.proctoringCount = 0;
+
+        // Kuis langsung dimulai
+        navigateTo('quiz-page');
+        renderQuestion();
+        if (mode === 'kompetisi') {
+            startTimer(30);
+            document.getElementById('timer-display-container').classList.remove('hidden');
+        } else {
+             document.getElementById('timer-display-container').classList.add('hidden');
+        }
+        startProctoring();
+    }
+    
+    function renderQuestion() {
+        const quiz = appState.currentQuiz;
+        const index = appState.currentQuestionIndex;
+        const question = quiz.questions[index];
+
+        document.getElementById('quiz-active-title').textContent = quiz.title;
+        document.getElementById('quiz-active-subject').textContent = db.subjects.find(s => s.id === quiz.subject)?.name || '';
+        
+        document.getElementById('question-number').textContent = `Soal ${index + 1} dari ${quiz.questions.length}`;
+        document.getElementById('question-text').textContent = question.q;
+        
+        const optionsContainer = document.getElementById('options-container');
+        
+        if (question.type === 'mcq') {
+             optionsContainer.innerHTML = question.o.map((option, i) => `
+                <button class="option-btn w-full text-left p-4 border rounded-lg hover:bg-indigo-50 transition duration-200">
+                    <span class="font-bold mr-4 text-indigo-600">${String.fromCharCode(65 + i)}</span>
+                    <span>${option}</span>
+                </button>
+            `).join('');
+        } else if (question.type === 'short_answer') {
+            optionsContainer.innerHTML = `
+                <input type="text" id="short-answer-input" class="w-full p-3 border-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500" placeholder="Ketik jawaban singkatmu di sini...">
+            `;
+        }
+        
+        updateProgressBar();
+        highlightSelectedAnswer();
+        updateNavigationButtons();
+    }
+    
+    document.getElementById('options-container').addEventListener('click', (e) => {
+        const btn = e.target.closest('.option-btn');
+        if (btn) {
+            const selectedText = btn.querySelector('span:last-child').textContent;
+            appState.userAnswers[appState.currentQuestionIndex] = selectedText;
+            highlightSelectedAnswer();
+        }
+    });
+
+    document.getElementById('options-container').addEventListener('input', (e) => {
+        if (e.target.id === 'short-answer-input') {
+            appState.userAnswers[appState.currentQuestionIndex] = e.target.value;
+        }
+    });
+
+    function highlightSelectedAnswer() {
+        const question = appState.currentQuiz.questions[appState.currentQuestionIndex];
+        const selectedAnswer = appState.userAnswers[appState.currentQuestionIndex];
+
+        if (question.type === 'mcq') {
+            const optionButtons = document.querySelectorAll('.option-btn');
+            optionButtons.forEach(btn => {
+                btn.classList.remove('bg-indigo-100', 'border-indigo-500');
+                if (btn.querySelector('span:last-child').textContent === selectedAnswer) {
+                    btn.classList.add('bg-indigo-100', 'border-indigo-500');
+                }
+            });
+        } else if (question.type === 'short_answer') {
+            const inputField = document.getElementById('short-answer-input');
+            if(inputField) inputField.value = selectedAnswer || '';
+        }
+    }
+    
+    function updateProgressBar() {
+        const progress = ((appState.currentQuestionIndex + 1) / appState.currentQuiz.questions.length) * 100;
+        document.getElementById('quiz-progress-bar').style.width = `${progress}%`;
+    }
+    
+    function updateNavigationButtons() {
+        const prevBtn = document.getElementById('prev-question-btn');
+        const nextBtn = document.getElementById('next-question-btn');
+        const finishBtn = document.getElementById('finish-quiz-btn');
+
+        prevBtn.classList.toggle('hidden', appState.currentQuestionIndex === 0);
+        nextBtn.classList.toggle('hidden', appState.currentQuestionIndex === appState.currentQuiz.questions.length - 1);
+        finishBtn.classList.toggle('hidden', appState.currentQuestionIndex !== appState.currentQuiz.questions.length - 1);
+    }
+    
+    document.getElementById('next-question-btn').addEventListener('click', () => {
+        if (appState.currentQuestionIndex < appState.currentQuiz.questions.length - 1) {
+            appState.currentQuestionIndex++;
+            renderQuestion();
+        }
+    });
+
+    document.getElementById('prev-question-btn').addEventListener('click', () => {
+        if (appState.currentQuestionIndex > 0) {
+            appState.currentQuestionIndex--;
+            renderQuestion();
+        }
+    });
+
+    document.getElementById('finish-quiz-btn').addEventListener('click', finishQuiz);
+
+
+    function finishQuiz() {
+        stopProctoring(); // Hentikan pengawasan
+        clearInterval(appState.timerInterval);
+        let correct = 0;
+        appState.currentQuiz.questions.forEach((q, i) => {
+            const userAnswerClean = typeof appState.userAnswers[i] === 'string' ? appState.userAnswers[i].trim().toLowerCase() : '';
+            const correctAnswerClean = typeof q.a === 'string' ? q.a.trim().toLowerCase() : '';
+            if (userAnswerClean && userAnswerClean === correctAnswerClean) {
+                correct++;
+            }
+        });
+        
+        const total = appState.currentQuiz.questions.length;
+        const score = total > 0 ? Math.round((correct / total) * 100) : 0;
+        
+        const newScore = {
+            studentName: appState.currentUser.name,
+            quizTitle: appState.currentQuiz.title,
+            score: score,
+            date: new Date().toLocaleDateString('id-ID')
+        };
+        db.scores.push(newScore);
+
+        document.getElementById('correct-answers').textContent = correct;
+        document.getElementById('wrong-answers').textContent = total - correct;
+        document.getElementById('final-score').textContent = score;
+
+        navigateTo('results-page');
+    }
+
+    // --- Fitur Timer ---
+    function startTimer(duration) {
+        let timeLeft = duration;
+        const timerText = document.getElementById('timer-text');
+        const timerCircle = document.getElementById('timer-progress-circle');
+        const circumference = 2 * Math.PI * 46;
+
+        function updateTimer() {
+            timerText.textContent = timeLeft;
+            const offset = circumference - (timeLeft / duration) * circumference;
+            timerCircle.style.strokeDashoffset = offset;
+
+            if (timeLeft <= 10) {
+                 timerCircle.style.stroke = '#ef4444'; // red-500
+            } else {
+                 timerCircle.style.stroke = '#4f46e5'; // indigo-600
+            }
+
+            if (timeLeft <= 0) {
+                clearInterval(appState.timerInterval);
+                finishQuiz();
+            }
+            timeLeft--;
+        }
+        
+        clearInterval(appState.timerInterval);
+        updateTimer();
+        appState.timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    // --- Fitur Proctoring ---
+    function handleVisibilityChange() {
+        if (document.hidden && appState.activePage === 'quiz-page') {
+            appState.proctoringCount++;
+            showProctoringWarning();
+        }
+    }
+
+    function startProctoring() {
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+    }
+
+    function stopProctoring() {
+        document.removeEventListener('visibilitychange', handleVisibilityChange);
+    }
+
+    function showProctoringWarning() {
+        const warning = document.getElementById('proctoring-warning');
+        warning.classList.remove('hidden');
+        setTimeout(() => {
+            warning.classList.remove('opacity-0', '-translate-y-20');
+        }, 10);
+
+        setTimeout(() => {
+            warning.classList.add('opacity-0', '-translate-y-20');
+            setTimeout(() => warning.classList.add('hidden'), 300);
+        }, 4000);
+    }
+
+    document.getElementById('back-to-classroom-from-results-btn').addEventListener('click', () => {
+        navigateTo('student-classroom');
+    });
+
+});
+</script>
+
+</body>
+</html>
+
